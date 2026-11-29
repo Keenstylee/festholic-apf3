@@ -1,52 +1,41 @@
-# Festholic · Avance de Proyecto Final 3
+# Festholic · Proyecto Final
 
-En este avance continúo mi proyecto del APF2 e integro Angular con SASS, mi API Spring Boot con JWT y la persistencia JPA/MySQL.
+Proyecto web académico para consultar eventos y gestionar entradas. La solución integra Angular, una API REST con Spring Boot y persistencia MySQL.
 
-Autor: Keenscy Kennedy Sanchez Quispe · UTP · sección 29026.
+## Contenido de la entrega
 
-## Arquitectura
-
-Angular → API REST Spring Boot → JPA/Hibernate → MySQL.
-
-El catálogo, el CRUD y las compras utilizan mi backend y mi base de datos. Utilicé una API externa únicamente para obtener los datos de tres eventos de ejemplo; no forma parte de la ejecución de la aplicación.
+- `02_Backend_SpringBoot/`: API REST y lógica de negocio.
+- `03_Frontend_Angular/`: interfaz Angular con estilos SASS.
+- `04_Base_de_Datos/`: scripts SQL de creación, datos iniciales y comprobación.
+- `05_Pruebas_API/`: colecciones Postman e instrucciones para ejecutar las pruebas.
+- `06_Evidencias/`: capturas y resultados registrados.
+- `08_Entrega_Final/`: informe final en PDF, Word editable y Markdown.
+- `compose.yaml`: alternativa para levantar MySQL con Docker Compose.
 
 ## Requisitos
 
-- Java 17 o 21 y Maven 3.9+.
-- Node.js 22.12+ o 24 y npm.
-- MySQL 8. Puertos: MySQL 3306, backend 8080 y Angular 4200.
+Java 17, Maven, Node.js y npm, MySQL 8. Los puertos locales usados son 3306 (MySQL), 8080 (Spring Boot) y 4200 (Angular).
 
-## 1. Base de datos
+## Preparar la base de datos
 
-Con MySQL local, ejecutar `04_Base_de_Datos/01_crear_bd.sql`. Si ya existe la base `festholic` del APF2, se puede reutilizar.
+Con MySQL Workbench, ejecuta `04_Base_de_Datos/01_crear_bd.sql`. Si las tablas aún no existen, inicia primero el backend para que Hibernate cree/actualice el esquema; luego ejecuta `04_Base_de_Datos/04_datos_iniciales.sql` para cargar los eventos de demostración. La capacidad configurada para esos eventos es académica y no representa un aforo oficial.
 
-También incluyo `compose.yaml` como alternativa: copiar `.env.example` a `.env`, configurar las claves y ejecutar `docker compose up -d`. El `.env` de Compose no configura automáticamente la terminal de Maven.
+Para habilitar una cuenta ADMIN, registra una cuenta desde la web y ejecuta `04_Base_de_Datos/03_habilitar_admin.sql` con el correo de esa cuenta. No guardes contraseñas ni tokens reales en el repositorio.
 
-## 2. Backend en PowerShell
+## Iniciar el backend en PowerShell
 
-En una terminal, dentro de `02_Backend_SpringBoot`:
+Abre una terminal en `02_Backend_SpringBoot` y define las variables en la misma ventana. Reemplaza los valores por las credenciales locales de MySQL y un secreto JWT privado:
 
 ```powershell
 $env:DB_USER="root"
 $env:DB_PASS="TU_CONTRASEÑA_DE_MYSQL"
-$env:JWT_SECRET="un_secreto_local_privado_de_al_menos_32_bytes"
-mvn test
+$env:JWT_SECRET="usa_un_secreto_local_largo_y_privado"
 mvn spring-boot:run
 ```
 
-Reemplazar el usuario y la contraseña por los de la instancia local. Hibernate crea o actualiza las tablas, incluida la columna opcional `imagen_url`. Los registros del APF2 se conservan.
+Mantén esa terminal abierta.
 
-## 3. Datos iniciales de ejemplo
-
-Después de iniciar una vez el backend actualizado, abrir y ejecutar en MySQL Workbench:
-
-`04_Base_de_Datos/04_datos_iniciales.sql`
-
-El script incorpora JUNGLE, SIMPLE PLAN y SLIPKNOT con sus nombres, lugares, fechas y afiches de referencia. La capacidad de 100 entradas se configura exclusivamente para la demostración académica; no representa un aforo oficial. El script no elimina datos y evita repetir un mismo evento con la misma fecha.
-
-Los datos se guardan en MySQL y se consultan mediante `GET /api/eventos`. No es necesario conectarse a la API externa para abrir la web. Los afiches se obtienen desde los enlaces guardados en cada evento y conservan sus colores originales.
-
-## 4. Angular
+## Iniciar Angular
 
 En una segunda terminal, dentro de `03_Frontend_Angular`:
 
@@ -55,52 +44,33 @@ npm ci
 npm start
 ```
 
-Abrir http://localhost:4200 y dejar las dos terminales abiertas. El proxy envía `/api` a localhost:8080; Angular no accede directamente a MySQL.
+Abre http://localhost:4200. El proxy Angular envía las rutas `/api` al backend en localhost:8080. Para compilar Angular, ejecuta `npm run build`.
 
-Para compilar:
+## Pruebas de la API
 
-```powershell
-npm run build
-```
+Importa `05_Pruebas_API/Festholic_Proyecto_Final.postman_collection.json` en Postman. Configura en Postman localmente la URL base y las credenciales de las cuentas de prueba. Registra un CLIENTE y habilita una cuenta ADMIN mediante el SQL indicado. Ejecuta las solicitudes en orden; utiliza una fecha futura en las variables de evento. Evita exportar o compartir variables que contengan contraseñas o tokens.
 
-La salida queda en `dist/festholic/browser`. Un servidor para esa compilación debe reenviar `/api` al backend y las rutas de Angular a `index.html`. La publicación no es un requisito principal del APF3.
+Los resultados de verificación disponibles están fechados el 16 de noviembre de 2026 en `06_Evidencias/RESULTADOS.md`. Incluyen pruebas de backend, integración con MySQL, interfaz, persistencia y compilación. Son ejecuciones registradas previamente, no una nueva corrida realizada al preparar esta entrega.
 
-## 5. Demostración funcional
+## Seguridad y alcance
 
-1. Crear una cuenta desde `/registro`; recibe el rol CLIENTE.
-2. Para habilitar al responsable, ejecutar `04_Base_de_Datos/03_habilitar_admin.sql` sustituyendo el correo y volver a iniciar sesión.
-3. Como ADMIN, crear, consultar, editar y eliminar un evento sin ventas desde Angular.
-4. Como CLIENTE, abrir un evento, seleccionar la cantidad, confirmar la compra y consultar Mis entradas.
-5. Comprobar la validación de formularios, los errores de permisos y el conflicto al borrar un evento con compras.
-6. Reiniciar el backend y consultar nuevamente los datos para comprobar su persistencia.
+Las contraseñas se almacenan con BCrypt y las rutas administrativas requieren el rol ADMIN. Las compras se asocian a la cuenta autenticada y respetan la capacidad del evento. La compra es académica: el sistema no cobra ni procesa pagos reales.
 
-La compra registra una entrada académica; no realiza un cobro en línea.
+Las credenciales se configuran localmente mediante variables de entorno. El repositorio no proporciona una contraseña de acceso compartida; crea cuentas de prueba para tu demostración y conserva sus datos de forma privada.
 
-## Rutas
+## Despliegue
 
-| Ruta | Vista | Acceso |
-|---|---|---|
-| /eventos | Catálogo y filtros | Público |
-| /eventos/:id | Detalle y compra | Público; compra con sesión |
-| /login, /registro | Cuenta | Público |
-| /entradas | Entradas propias | Sesión |
-| /admin/eventos | Administración | ADMIN |
-| /admin/eventos/nuevo | Alta | ADMIN |
-| /admin/eventos/:id/editar | Edición | ADMIN |
-| /admin/entradas | Registro general | ADMIN |
+La consigna solicita la URL de la aplicación cuando el servicio utilizado lo permita. No he verificado un despliegue público completo de frontend, backend y base de datos; por eso esta entrega documenta el uso local y no presenta una URL pública como activa. El workflow existente de Azure compila/despliega el backend, pero por sí solo no acredita un despliegue integral.
 
-## Organización y decisiones técnicas
+## Rutas principales
 
-Utilicé páginas, componentes, servicios, modelos y guards con responsabilidades separadas. EventCardComponent recibe el evento mediante input y comunica la selección mediante output; EventPosterComponent presenta su afiche o una alternativa si la imagen falta o falla.
+| Ruta | Acceso |
+|---|---|
+| `/eventos` | Público |
+| `/eventos/:id` | Público; compra con sesión |
+| `/login`, `/registro` | Público |
+| `/entradas` | Cuenta autenticada |
+| `/admin/eventos` | ADMIN |
+| `/admin/entradas` | ADMIN |
 
-Centralicé negro, morado y rosado en `_tokens.scss` y utilicé mixins SASS para reutilizar reglas y adaptar la interfaz. Incorporé Inter localmente con su licencia. Los afiches mantienen su aspecto original: no aplico filtros ni capas de color sobre ellos.
-
-Añadí `imagenUrl` como atributo opcional del evento y lo persistí en MySQL. El formulario permite un enlace http/https o una ruta local `/eventos/archivo.jpg`, con máximo 1000 caracteres y validación en ambos extremos.
-
-Almaceno el JWT en sessionStorage y restauro la identidad con `/api/auth/me`. El interceptor adjunta Bearer a mi API; los guards reflejan los roles y Spring Security aplica la autorización definitiva. La compra verifica la identidad también en el servicio.
-
-Incorporé bloqueo PESSIMISTIC_WRITE y transacciones READ_COMMITTED en compras y cambios de aforo. No permito capacidad inferior a lo vendido ni reactivar un evento sin cupos.
-
-## Entregables y verificación
-
-Incluyo informe PDF y versión editable, backend, frontend, scripts SQL, colección Postman y evidencias. Los resultados se encuentran en `06_Evidencias/RESULTADOS.md`.
+Consulta el informe final en `08_Entrega_Final/Informe_Final.pdf` y la guía paso a paso de esta página.
