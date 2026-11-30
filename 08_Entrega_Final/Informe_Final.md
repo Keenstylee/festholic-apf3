@@ -1,113 +1,167 @@
-# PROYECTO FINAL
+# PROYECTO FINAL — FESTHOLIC
 
-## Festholic: plataforma web para la gestión de eventos y entradas
+**Curso:** Desarrollo Web Integrado  |  **Sección:** 29026  |  **Estudiante:** Keenscy Kennedy Sanchez Quispe  |  **UTP · 2026**
 
-**Curso:** Desarrollo Web Integrado  
-**Sección:** 29026  
-**Estudiante:** Keenscy Kennedy Sanchez Quispe  
-**Institución:** Universidad Tecnológica del Perú  
-**Año:** 2026
+## 1. Portada y resumen ejecutivo
 
----
+En este informe presento la versión final de Festholic, una aplicación web académica para explorar eventos y gestionar entradas. Integré Angular con una API REST desarrollada en Spring Boot y una base de datos MySQL; incorporé autenticación JWT, autorización por roles, validación de datos y estilos SASS.
 
-## Resumen
+El flujo principal conecta la interfaz con la API y persiste usuarios, eventos y entradas en MySQL. Registré resultados de pruebas funcionales e integración en las evidencias del repositorio. La aplicación está preparada para ejecutarse localmente. Aunque el repositorio conserva un workflow de Azure para el backend, no verifiqué un despliegue integral de frontend, backend y base de datos; por eso identifico el despliegue como pendiente y no declaro una URL pública.
 
-En este proyecto integré Festholic como una aplicación web para consultar eventos, crear una cuenta, iniciar sesión, administrar eventos con permisos de administrador y registrar compras académicas de entradas. Organicé la solución en un frontend desarrollado con Angular, una API REST desarrollada con Spring Boot y una base de datos MySQL. Apliqué autenticación mediante JWT, persistencia con JPA/Hibernate, validaciones y estilos SASS.
+## 2. Problema, objetivos y alcance final
 
-La aplicación utiliza el backend propio como punto de acceso a los datos. Los eventos de muestra se almacenan en MySQL y se consultan desde la API. La compra registra entradas para fines académicos; no procesa pagos en línea. El proyecto se ejecuta localmente. No cuento con un despliegue público verificado, por lo que no incluyo una URL de producción.
+Quise resolver la dispersión entre la consulta de eventos y el registro de las entradas de cada cuenta. Festholic reúne un catálogo público, la administración de eventos y la consulta de compras en una misma experiencia.
 
-## 1. Introducción
+Mi objetivo fue consolidar una solución web que conecte frontend, backend, seguridad y persistencia, y documentar cómo instalarla, ejecutarla y comprobar sus funciones.
 
-Desarrollé Festholic para reunir en una sola web las funciones principales de consulta y administración de eventos. La aplicación permite que una persona visitante explore el catálogo y que una persona con cuenta pueda comprar entradas y revisar sus compras. El rol ADMIN permite gestionar eventos y consultar el registro general de entradas.
+- Incluí registro e inicio de sesión, catálogo y detalle de eventos, filtros, administración por rol, compra académica de entradas y consulta de las entradas propias.
+- Incluí validaciones de datos, control de capacidad, bloqueo transaccional para compras concurrentes y persistencia relacional.
+- La compra no procesa pagos reales. No implementé recuperación de contraseña ni verifiqué el despliegue de los tres componentes en un entorno público.
 
-Para el proyecto final consolidé el trabajo previo en una arquitectura integrada: Angular consume la API REST de Spring Boot y esta API persiste los datos en MySQL. Así mantengo separadas la presentación, las reglas de negocio y el almacenamiento.
+## 3. Requerimientos funcionales finales
 
-## 2. Objetivos
+| Código | Requerimiento | Estado | Evidencia / alcance |
+| --- | --- | --- | --- |
+| RF01 | Consultar catálogo, detalle y filtrar eventos por fecha. | Cumplido | GET /api/eventos; búsqueda por fecha; pruebas de interfaz/API. |
+| RF02 | Registrar cuentas e iniciar sesión. | Cumplido | POST /api/auth/registro y /login; JWT. |
+| RF03 | Consultar perfil y recuperar la sesión autenticada. | Cumplido | GET /api/auth/me requiere JWT. |
+| RF04 | Crear, editar y eliminar eventos solo como ADMIN. | Cumplido | POST, PUT y DELETE /api/eventos; Spring Security y guard ADMIN. |
+| RF05 | Registrar compras de entradas asociadas al cliente autenticado. | Cumplido | POST /api/entradas; se rechaza comprar para otra cuenta. |
+| RF06 | Consultar las entradas propias y permitir consulta administrativa. | Cumplido | GET /api/entradas/mis autenticado; GET general solo ADMIN. |
+| RF07 | Respetar capacidad disponible e impedir sobreventa concurrente. | Cumplido | Bloqueo pesimista y transacción; escenario de concurrencia documentado. |
+| RF08 | Validar entradas de datos y responder ante errores de negocio. | Cumplido | Bean Validation, respuestas 401/403/404 y formularios Angular. |
+| RF09 | Guardar datos y conservarlos al reiniciar la aplicación. | Cumplido | JPA/Hibernate con MySQL; evidencia de persistencia. |
+| RF10 | Mostrar afiche opcional del evento. | Cumplido | Campo imagen_url y validación de URL/ruta local. |
+| RF11 | Desplegar la aplicación integral en un servicio accesible. | Pendiente de verificación | Workflow existente solo describe publicación del backend; no encontré evidencia de frontend y base de datos desplegados juntos. |
 
-### Objetivo general
+## 4. Arquitectura final
 
-Consolidar una aplicación web funcional que integre frontend Angular, API REST Spring Boot, persistencia MySQL y seguridad basada en roles.
+```text
+PERSONA USUARIA / NAVEGADOR
+↓ HTTP local en desarrollo
+FRONTEND ANGULAR 21 · TypeScript · SASS · puerto 4200
+↓ /api mediante proxy · JSON · Authorization: Bearer JWT
+API REST SPRING BOOT 3.4.5 · JAVA 17 · puerto 8080
+├── Spring Security + JWT · control de roles
+├── Controladores → servicios → repositorios Spring Data JPA
+↓ Hibernate / JDBC
+MYSQL 8 · base festholic · puerto 3306
+```
 
-### Objetivos específicos
+En ejecución local configuré Angular para reenviar /api al backend local; el navegador no se conecta directamente a MySQL. Para el despliegue, el repositorio incluye un workflow Azure que compila y publica el artefacto Spring Boot. No verifiqué un frontend público, una base de datos administrada conectada ni un recorrido integral fuera del entorno local. Por tanto, el diagrama de producción se considera pendiente.
 
-- Implementar registro e inicio de sesión con autenticación JWT.
-- Consultar eventos y aplicar filtros en el catálogo.
-- Permitir el mantenimiento de eventos a cuentas ADMIN.
-- Registrar compras de entradas y mostrar las compras de cada cuenta.
-- Validar datos en el frontend y el backend.
-- Documentar la instalación, ejecución y comprobación del sistema.
+## 5. Modelo de datos final
 
-## 3. Arquitectura y tecnologías
+| Entidad | Atributos principales | Relaciones / reglas |
+| --- | --- | --- |
+| usuario | id, nombre, email único, password, rol | Una cuenta puede tener muchas entradas. Password se serializa como solo escritura y se almacena con BCrypt. |
+| evento | id, nombre, lugar, fecha, capacidad, activo, imagen_url opcional | Un evento puede tener muchas entradas. Valido fecha no pasada, capacidad positiva y aforo vendido. |
+| entrada | id, usuario_id, evento_id, cantidad, fecha_compra, estado | Cada entrada pertenece a una cuenta y a un evento; cantidad mínima 1. |
 
-Organicé la solución de la siguiente manera:
+```text
+USUARIO 1 ───────── N ENTRADA N ───────── 1 EVENTO
+Clave foránea: entrada.usuario_id → usuario.id
+Clave foránea: entrada.evento_id → evento.id
+```
 
-**Navegador → Angular → API REST Spring Boot → JPA/Hibernate → MySQL**
+Las entidades se mapean con JPA a las tablas usuario, evento y entrada. Los roles y el estado de la entrada se guardan como enumeraciones. El campo imagen_url puede estar vacío y tiene una longitud máxima de 1000 caracteres.
 
-Utilicé Angular y TypeScript para la interfaz, SASS para sus estilos, Spring Boot y Java 17 para la API, Spring Security y JWT para la autenticación y autorización, JPA/Hibernate para la persistencia, y MySQL como base de datos relacional. En desarrollo local, Angular se ejecuta en el puerto 4200, Spring Boot en el 8080 y MySQL en el 3306. El proxy de Angular reenvía las solicitudes `/api` al backend.
+## 6. Backend Spring Boot
 
-## 4. Funcionalidades implementadas
+Organicé el backend en controladores, servicios, repositorios, modelos, DTO y configuración de seguridad. Los controladores reciben las solicitudes HTTP; los servicios aplican reglas de negocio; los repositorios usan Spring Data JPA para leer y persistir las entidades.
 
-- Catálogo público de eventos con búsqueda y filtro por fecha.
-- Registro de cuentas con rol CLIENTE e inicio de sesión.
-- Autenticación JWT y recuperación de la sesión activa.
-- Administración de eventos con operaciones de alta, consulta, edición y eliminación, restringidas al rol ADMIN.
-- Registro de compras asociado a la cuenta autenticada y al evento seleccionado.
-- Consulta de las entradas propias y vista administrativa del registro general.
-- Validación de campos, permisos, capacidad disponible y errores de negocio.
-- Presentación del afiche del evento cuando hay una URL válida.
+| Controlador / base | Endpoints principales | Acceso |
+| --- | --- | --- |
+| AuthController /api/auth | POST /registro · POST /login · GET /me | Registro/login públicos; /me requiere JWT. |
+| EventoController /api/eventos | GET / · GET /{id} · GET /buscar?fecha=AAAA-MM-DD | Lectura pública. |
+| EventoController /api/eventos | POST / · PUT /{id} · DELETE /{id} | Solo ADMIN. |
+| EntradaController /api/entradas | POST / · GET /mis · GET / | Compra autenticada propia; /mis propio; GET general ADMIN. |
 
-La compra es una operación académica de registro de entradas. No hay integración con una pasarela de pagos ni cobro real.
+Implementé los servicios AuthService, EventoService y EntradaService con sus implementaciones. Los repositorios UsuarioRepository, EventoRepository y EntradaRepository amplían JpaRepository. Apliqué Bean Validation a solicitudes y entidades, y usé respuestas HTTP 201 al crear y 204 al eliminar correctamente.
 
-## 5. Persistencia y reglas de negocio
+## 7. Persistencia y transacciones
 
-Persistí usuarios, eventos y entradas en MySQL. Las relaciones permiten asociar cada entrada con su evento y con la cuenta que la compró. Hibernate crea o actualiza el esquema a partir de las entidades al iniciar el backend.
+Utilicé JPA/Hibernate para mapear y persistir usuarios, eventos y entradas en MySQL. La configuración aplica ddl-auto=update para crear o ajustar el esquema al iniciar. Incluí scripts de creación de la base, datos iniciales, verificación y asignación del rol ADMIN.
 
-Apliqué controles para evitar que una compra exceda la capacidad disponible y para impedir que se reduzca la capacidad por debajo de las entradas ya vendidas. En las operaciones concurrentes de compra y modificación de capacidad se utiliza bloqueo transaccional sobre el evento. También se conserva la integridad referencial al intentar eliminar eventos con compras asociadas.
+Definí consultas JPQL para buscar eventos activos por fecha, bloquear un evento durante una operación sensible y sumar las entradas activas vendidas. Las operaciones de compra y ajuste de capacidad se ejecutan en transacciones con aislamiento READ_COMMITTED y bloqueo PESSIMISTIC_WRITE del evento.
 
-Incluí scripts SQL para crear la base, cargar datos iniciales de demostración, verificar registros y habilitar una cuenta ADMIN mediante el correo que se elija. La capacidad de 100 entradas de los registros de ejemplo es un dato de demostración académica, no un aforo oficial.
+Antes de confirmar una compra compruebo que el evento esté activo y que haya aforo suficiente. Evito reducir la capacidad por debajo de lo vendido y evito reactivar un evento agotado sin ampliar su capacidad. Mantengo la integridad referencial al impedir borrar un evento con ventas asociadas.
 
-## 6. Seguridad
+## 8. Seguridad
 
-Protegí las contraseñas con BCrypt. El backend genera y valida tokens JWT, restringe las funciones administrativas al rol ADMIN y limita cada cuenta CLIENTE a sus propias compras. La API verifica la identidad también en las operaciones de compra; la protección visual de rutas del frontend no sustituye la autorización del servidor.
+Configuré Spring Security sin sesión de servidor y con autenticación JWT. La API valida el token Bearer mediante un filtro; las contraseñas se comparan y almacenan usando BCrypt. El endpoint /api/auth/me permite restaurar la identidad desde la sesión frontend.
 
-Las credenciales locales se configuran mediante variables de entorno. No incluí contraseñas reales ni tokens en el repositorio. Para la demostración, cada persona debe crear sus propias cuentas de prueba y configurar un secreto JWT privado.
+| Rol / estado | Permisos principales |
+| --- | --- |
+| Público | Consultar eventos, registrarse e iniciar sesión. |
+| CLIENTE | Consultar perfil, comprar entradas para su propia cuenta y ver /api/entradas/mis. |
+| ADMIN | Funciones de CLIENTE y CRUD de eventos y consulta general de entradas. |
+| Sin token / sin permiso | La API responde 401 si falta autenticación y 403 si el rol no autoriza la operación. |
 
-## 7. Pruebas y resultados registrados
+La API vuelve a comprobar identidad y rol en servidor; no dependo únicamente de los guards de Angular. Los secretos de la base y del JWT se suministran por variables de entorno y no los incluyo en el informe ni en la colección Postman.
 
-Documenté los resultados de verificación existentes en `06_Evidencias/RESULTADOS.md`. El registro del 16 de noviembre de 2026 informa 42 pruebas de backend aprobadas, 25 comprobaciones de integración con MySQL, 10 comprobaciones HTTP de imágenes, 32 comprobaciones de interfaz y una compilación Angular aprobada. También se documentó la persistencia tras reiniciar el backend.
+## 9. Frontend Angular
 
-La prueba de concurrencia registrada enfrentó dos compras de cuatro entradas para un evento con cinco cupos: una compra fue aceptada y la otra rechazada; después se comprobó la compra del cupo restante. Las capturas de pantalla y salidas de las pruebas se encuentran en `06_Evidencias/`.
+Construí una aplicación Angular standalone. Separé páginas, componentes, servicios, modelos y guards. Las rutas principales son /eventos, /eventos/:id, /login, /registro, /entradas, /admin/eventos, /admin/eventos/nuevo, /admin/eventos/:id/editar y /admin/entradas.
 
-Estos resultados corresponden a las ejecuciones anotadas en las evidencias, no a una nueva ejecución realizada para este informe. Las pruebas son funcionales y académicas; no representan una prueba de carga de producción.
+EventsPage consulta el catálogo a través de ApiService; DetailPage permite elegir cantidad y registrar compra; AuthPage resuelve registro e inicio; TicketsPage presenta las entradas; AdminPage y EventFormPage cubren la administración. EventCardComponent y EventPosterComponent separan la presentación de tarjetas y afiches.
 
-## 8. Instalación y ejecución local
+AuthService conserva el token en sessionStorage y el interceptor adjunta Authorization: Bearer a las solicitudes. authGuard protege las rutas de sesión y adminGuard restringe la administración. Los formularios validan campos requeridos, formato y límites. Las páginas presentan estados de carga y error.
 
-1. Instalo Java 17, Maven, Node.js y MySQL 8.
-2. En MySQL Workbench ejecuto `04_Base_de_Datos/01_crear_bd.sql`.
-3. En una terminal PowerShell, dentro de `02_Backend_SpringBoot`, configuro `DB_USER`, `DB_PASS` y `JWT_SECRET`; después ejecuto `mvn spring-boot:run`.
-4. Después de iniciar por primera vez el backend actualizado, ejecuto `04_Base_de_Datos/04_datos_iniciales.sql` en MySQL Workbench.
-5. En una segunda terminal, dentro de `03_Frontend_Angular`, ejecuto `npm ci` y `npm start`.
-6. Abro `http://localhost:4200` en el navegador.
+Usé SASS, agrupé colores y variables en tokens, e incorporé la tipografía Inter localmente. La interfaz conserva una paleta de negro, morado y rosado; los afiches se muestran con su color original. La configuración de estilos es adaptable a escritorio y móvil.
 
-El archivo `README.md` contiene los comandos completos para PowerShell, requisitos, rutas y pasos de demostración. La colección Postman documenta las solicitudes para comprobar la API.
+## 10. Integración frontend-backend y problemas resueltos
 
-## 9. Despliegue y limitaciones
+- Al iniciar sesión, Angular envía credenciales a POST /api/auth/login, recibe el JWT y solicita /api/auth/me para confirmar la identidad y rol.
+- El catálogo y detalle consultan /api/eventos; Angular convierte la selección de cantidad en POST /api/entradas. El backend valida autorización y capacidad, persiste la compra y Angular actualiza las entradas propias.
+- La administración envía POST, PUT y DELETE a /api/eventos; los guards controlan navegación y Spring Security vuelve a validar el rol.
 
-La solución está documentada para ejecución local y el repositorio incluye el código fuente, archivos de base de datos, pruebas y evidencias. A la fecha de este informe no he verificado un despliegue completo de frontend, backend y base de datos en un servicio público; por ello no presento un enlace de producción como si estuviera activo. La consigna condiciona este enlace a que el servicio utilizado lo permita.
+Durante la integración encontré que una base de datos ya existente no tenía la columna opcional imagen_url. Incorporé la columna al esquema mediante la actualización Hibernate y el ALTER TABLE documentado; después pude ejecutar el script de eventos iniciales. También identifiqué errores de autenticación MySQL al configurar las variables de PowerShell: la contraseña debe asignarse correctamente a DB_PASS en la misma terminal donde se inicia Maven. Dejé esos pasos explicados en el README para reproducirlos.
 
-El sistema tampoco procesa pagos en línea, no implementa recuperación de contraseña y no incluye una prueba de carga. Estas funciones no forman parte del alcance que he implementado.
+Las evidencias disponibles verifican las operaciones de API, la persistencia y la interfaz en las fechas documentadas. No afirmo una nueva comprobación final del arranque local posterior a esos incidentes.
 
-## 10. Conclusiones
+## 11. Despliegue
 
-Consolidé en Festholic la comunicación entre Angular, una API REST Spring Boot y MySQL. Implementé autenticación por token, autorización por roles, operaciones de administración, compras vinculadas a la cuenta, persistencia y validaciones de capacidad. La colección de API y las evidencias permiten revisar las funciones y los resultados registrados.
+| Componente | Servicio/configuración observada | Estado |
+| --- | --- | --- |
+| Backend | Workflow de GitHub Actions configurado para compilar un JAR y publicarlo en Azure Web App festholic-keenscy-2026. | Configuración presente; no confirmé un run exitoso ni endpoint activo para esta entrega. |
+| Frontend | Angular configurado para desarrollo local en :4200. | No encontré evidencia de publicación web en la nube. |
+| Base de datos | MySQL local en :3306; compose.yaml facilita un contenedor local. | No encontré conexión documentada a una base de datos pública/administrada. |
+| URL integral | No registrada. | Pendiente de verificar frontend + API + base de datos en un ambiente accesible. |
 
-El desarrollo me permitió integrar los temas centrales del curso en una aplicación completa y documentar cómo instalarla, ejecutarla y comprobarla en un entorno local. También identifiqué que la publicación en un servicio público requiere configurar y verificar por separado la aplicación y su base de datos.
+La guía solicita indicar el enlace cuando el servicio utilizado lo permita. Revisé los artefactos del repositorio y no encontré una prueba que confirme la aplicación completa desplegada; por eso no presento el enlace de Azure como si fuera la web integral funcionando. Para cerrar este punto necesito configurar también el frontend y la base de datos, desplegar, ejecutar el flujo real y capturar evidencias.
 
-## 11. Organización de la entrega
+## 12. Pruebas finales
 
-- `02_Backend_SpringBoot/`: código de la API Spring Boot.
-- `03_Frontend_Angular/`: aplicación Angular y estilos SASS.
-- `04_Base_de_Datos/`: scripts SQL de creación, configuración, datos iniciales y verificación.
-- `05_Pruebas_API/`: colección Postman e instrucciones para usarla.
-- `06_Evidencias/`: capturas, resultados y registros de verificación.
-- `README.md`: guía principal de instalación y uso.
+Preparé un plan de pruebas funcionales y de seguridad orientado a flujos completos. Las evidencias disponibles corresponden a ejecuciones registradas entre el 15 y el 16 de noviembre de 2026; las presento como resultados existentes, no como nuevas pruebas ejecutadas al preparar este informe.
+
+| Prueba final | Resultado esperado | Resultado documentado |
+| --- | --- | --- |
+| Registro e inicio de sesión válidos / inválidos | Crear CLIENTE o rechazar credenciales incorrectas; emitir JWT solo al autenticarse. | Incluido en las pruebas de autenticación e interfaz. |
+| CRUD de evento y validación | ADMIN modifica evento; entradas inválidas se rechazan. | Pruebas de backend, Postman y capturas de formularios/admin. |
+| CLIENTE accede a función ADMIN | La API responde 403. | Comprobado en integración. |
+| Compra y consulta de entradas propias | La compra queda asociada al cliente y aparece en /mis. | Comprobado en integración y capturas. |
+| Comprar entradas de otra cuenta | Acceso denegado. | Comprobado en integración. |
+| Dos compras concurrentes que exceden aforo | Aceptar solo cantidades que caben; no sobreventa. | Una solicitud 201 y otra 400 en el escenario documentado; total vendido cinco. |
+| Reducir capacidad por debajo de ventas / reactivar agotado | Operación rechazada hasta ampliar capacidad. | Comprobado en integración. |
+| Persistencia tras reinicio | Eventos y compras siguen en MySQL. | Registro de persistencia existente. |
+| Verificación registrada del proyecto | Backend, MySQL, API, UI y build. | 42 pruebas backend; 25 checks MySQL; 10 checks HTTP imágenes; 32 checks interfaz; Angular build aprobado. |
+
+No se documentó una prueba de carga ni una ejecución completa contra el entorno público. Las rutas a logs y capturas están en 06_Evidencias/ y la colección reproducible está en 05_Pruebas_API/.
+
+## 13. Manual breve de ejecución y uso
+
+- Instalo Java 17, Maven, Node.js/npm y MySQL 8. En Workbench ejecuto 04_Base_de_Datos/01_crear_bd.sql.
+- Inicio MySQL80 y, en PowerShell dentro de 02_Backend_SpringBoot, asigno DB_USER, DB_PASS y un JWT_SECRET privado en líneas separadas; ejecuto mvn spring-boot:run.
+- Tras el primer arranque, ejecuto 04_Base_de_Datos/04_datos_iniciales.sql. En una segunda terminal, dentro de 03_Frontend_Angular, ejecuto npm ci y npm start; abro http://localhost:4200.
+- Creo una cuenta por /registro. Para probar ADMIN, sustituyo el correo en 03_habilitar_admin.sql y ejecuto el script; inicio sesión nuevamente.
+- Demuestro catálogo → detalle → compra → Mis entradas; después como ADMIN creo, edito y elimino un evento sin ventas. Muestro también una solicitud CLIENTE denegada al intentar administrar.
+- Para Postman importo 05_Pruebas_API/Festholic_Proyecto_Final.postman_collection.json, configuro cuentas locales de prueba en las variables de la colección y ejecuto las solicitudes en orden. No exporto contraseñas ni tokens.
+
+El README raíz contiene los comandos PowerShell y las rutas principales. La compra es una demostración académica y no cobra dinero.
+
+## 14. Conclusiones y recomendaciones
+
+Integré Angular, una API REST Spring Boot y MySQL en Festholic. Apliqué JWT y roles, validé operaciones de negocio, persistí entradas y controlé la capacidad concurrente. Los resultados de pruebas registrados respaldan los flujos funcionales en el entorno local.
+
+Para cerrar la versión final recomiendo desplegar los tres componentes, configurar secretos mediante el panel del servicio, probar login, permisos, compra y persistencia en la URL pública y guardar capturas fechadas de esa ejecución. También recomiendo repetir la colección Postman y la compilación desde una instalación limpia antes de la sustentación.
