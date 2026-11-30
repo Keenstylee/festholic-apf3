@@ -67,7 +67,7 @@ La compra registra entradas de demostración; el sistema no procesa pagos reales
 
 ## Despliegue
 
-El repositorio incluye una configuración de GitHub Actions para compilar y publicar el backend en Azure App Service. No he verificado un despliegue integral del frontend, la API y la base de datos ni una URL activa para esta entrega. Por ello documenté la ejecución local y no incluyo una URL pública sin comprobar.
+El repositorio incluye un workflow dirigido a Azure App Service, pero la última ejecución de GitHub Actions falló al ejecutar Maven desde la raíz del repositorio, donde no existe `pom.xml`; el paso de despliegue se omitió. Tampoco encontré evidencia de frontend y base de datos publicados. No hay URL integral verificada; documenté la ejecución local y no incluyo un enlace público sin comprobar. Para completar el despliegue se debe corregir la ruta de compilación, configurar una base MySQL accesible desde Azure y publicar el frontend.
 
 ## Recorrido sugerido para la demostración
 

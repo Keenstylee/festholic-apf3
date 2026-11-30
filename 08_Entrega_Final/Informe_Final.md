@@ -124,12 +124,12 @@ Las evidencias disponibles verifican las operaciones de API, la persistencia y l
 
 | Componente | Servicio/configuración observada | Estado |
 | --- | --- | --- |
-| Backend | Workflow de GitHub Actions configurado para compilar un JAR y publicarlo en Azure Web App festholic-keenscy-2026. | Configuración presente; no confirmé un run exitoso ni endpoint activo para esta entrega. |
+| Backend | Workflow de GitHub Actions apunta a Azure Web App festholic-keenscy-2026. En la última ejecución registrada, Maven se lanzó desde la raíz, donde no existe pom.xml. | La compilación falló y el paso de despliegue quedó omitido; no hay publicación confirmada. |
 | Frontend | Angular configurado para desarrollo local en :4200. | No encontré evidencia de publicación web en la nube. |
 | Base de datos | MySQL local en :3306; compose.yaml facilita un contenedor local. | No encontré conexión documentada a una base de datos pública/administrada. |
 | URL integral | No registrada. | Pendiente de verificar frontend + API + base de datos en un ambiente accesible. |
 
-La guía solicita indicar el enlace cuando el servicio utilizado lo permita. Revisé los artefactos del repositorio y no encontré una prueba que confirme la aplicación completa desplegada; por eso no presento el enlace de Azure como si fuera la web integral funcionando. Para cerrar este punto necesito configurar también el frontend y la base de datos, desplegar, ejecutar el flujo real y capturar evidencias.
+La guía solicita indicar el enlace cuando el servicio utilizado lo permita. Revisé los artefactos y la última ejecución de GitHub Actions: el build falló porque el workflow ejecutó Maven en la raíz del repositorio, donde no existe pom.xml; el job de despliegue fue omitido. Por eso no presento el enlace de Azure como si fuera la web integral funcionando. Para cerrar este punto debo corregir la ruta de compilación, configurar la conexión del backend a una base MySQL desplegada, publicar el frontend, ejecutar el flujo real y guardar evidencias.
 
 ## 12. Pruebas finales
 
@@ -164,4 +164,4 @@ El README raíz contiene los comandos PowerShell y las rutas principales. La com
 
 Integré Angular, una API REST Spring Boot y MySQL en Festholic. Apliqué JWT y roles, validé operaciones de negocio, persistí entradas y controlé la capacidad concurrente. Los resultados de pruebas registrados respaldan los flujos funcionales en el entorno local.
 
-Para cerrar la versión final recomiendo desplegar los tres componentes, configurar secretos mediante el panel del servicio, probar login, permisos, compra y persistencia en la URL pública y guardar capturas fechadas de esa ejecución. También recomiendo repetir la colección Postman y la compilación desde una instalación limpia antes de la sustentación.
+Como siguiente paso recomiendo corregir el workflow para compilar desde 02_Backend_SpringBoot, configurar secretos y la URL de una base MySQL desplegada, publicar Angular, y probar login, permisos, compra y persistencia en la URL pública antes de registrar evidencias. También recomiendo repetir la colección Postman y la compilación desde una instalación limpia antes de la sustentación.
