@@ -2,12 +2,16 @@ import { inject } from "@angular/core";
 import { HttpErrorResponse, HttpInterceptorFn } from "@angular/common/http";
 import { catchError, throwError } from "rxjs";
 import { AuthService } from "../services/auth.service";
+import { API_BASE_URL } from "../services/api.config";
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService),
     token = auth.token();
+  const apiPath = req.url.startsWith(API_BASE_URL)
+    ? req.url.slice(API_BASE_URL.length)
+    : req.url;
   const protegida =
-    req.url.startsWith("/api/") &&
-    !["/api/auth/login", "/api/auth/registro"].includes(req.url);
+    apiPath.startsWith("/api/") &&
+    !["/api/auth/login", "/api/auth/registro"].includes(apiPath);
   return next(
     protegida && token
       ? req.clone({ setHeaders: { Authorization: "Bearer " + token } })

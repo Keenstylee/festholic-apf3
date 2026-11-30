@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 import { AuthResponse, Usuario } from "../models/models";
+import { API_BASE_URL } from "./api.config";
 @Injectable({ providedIn: "root" })
 export class AuthService {
   private http = inject(HttpClient);
@@ -25,7 +26,7 @@ export class AuthService {
     if (this.token()) {
       try {
         this.usuario.set(
-          await firstValueFrom(this.http.get<Usuario>("/api/auth/me")),
+          await firstValueFrom(this.http.get<Usuario>(API_BASE_URL + "/api/auth/me")),
         );
       } catch {
         this.salir();
@@ -34,12 +35,12 @@ export class AuthService {
   }
   async login(email: string, password: string) {
     const r = await firstValueFrom(
-      this.http.post<AuthResponse>("/api/auth/login", { email, password }),
+      this.http.post<AuthResponse>(API_BASE_URL + "/api/auth/login", { email, password }),
     );
     sessionStorage.setItem("festholic.token", r.token);
     try {
       this.usuario.set(
-        await firstValueFrom(this.http.get<Usuario>("/api/auth/me")),
+        await firstValueFrom(this.http.get<Usuario>(API_BASE_URL + "/api/auth/me")),
       );
     } catch (e) {
       this.salir();
@@ -48,7 +49,7 @@ export class AuthService {
   }
   registrar(nombre: string, email: string, password: string) {
     return firstValueFrom(
-      this.http.post<Usuario>("/api/auth/registro", {
+      this.http.post<Usuario>(API_BASE_URL + "/api/auth/registro", {
         nombre,
         email,
         password,
