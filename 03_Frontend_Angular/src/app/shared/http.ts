@@ -9,9 +9,15 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const apiPath = req.url.startsWith(API_BASE_URL)
     ? req.url.slice(API_BASE_URL.length)
     : req.url;
+  const consultaPublicaDeEventos =
+    req.method === "GET" &&
+    (apiPath === "/api/eventos" ||
+      apiPath.startsWith("/api/eventos/") ||
+      apiPath.startsWith("/api/eventos?"));
   const protegida =
     apiPath.startsWith("/api/") &&
-    !["/api/auth/login", "/api/auth/registro"].includes(apiPath);
+    !["/api/auth/login", "/api/auth/registro"].includes(apiPath) &&
+    !consultaPublicaDeEventos;
   return next(
     protegida && token
       ? req.clone({ setHeaders: { Authorization: "Bearer " + token } })
